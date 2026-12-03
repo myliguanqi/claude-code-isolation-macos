@@ -5,7 +5,7 @@
 > 本手册基于 2026-11-17 至 2026-11-21 在本机的实际搭建与验收，所有参数均为实测值；未验证的内容会明确标注「未验证」。
 > **不使用 Docker**。macOS 客户机不支持嵌套虚拟化，Docker Desktop 在客户机里起不来，这不是配置问题。
 >
-> **2026-12-04 更新**：虚拟机已切换为 TUN 全流量 + DoH 的独立出口模式；第 3.4 节的 DNS、第 4 节的显式代理和第 8 节的部分说明仅作为回退方案。详见 [实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md) 和第 13 节。
+> **2026-12-04 更新**：虚拟机已切换为 TUN 全流量 + DoH 的独立出口模式；第 3.4 节的 DNS、第 4 节的显式代理和第 8 节的部分说明仅作为回退方案。详见 [实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md)、[复现清单与Agent交接.md](复现清单与Agent交接.md) 和第 13 节。复现完成后运行 `scripts/verify-vm-egress.sh`。
 
 ---
 
@@ -39,6 +39,8 @@
 | 6 | Claude Code | `claude --version`、`claude doctor` 通过 |
 | 7 | 重启验收 | 锚点仍生效；直连仍失败；代理仍成功；两个 LaunchDaemon 正常 |
 
+> **2026-12-04 增量模式**：如果使用 TUN 模式，先读 [实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md) 和 [复现清单与Agent交接.md](复现清单与Agent交接.md)；第 3.4/4/8 节的显式代理/DNS 仅作回退。TUN 下 `curl --noproxy` 仍走 TUN，不能当直连测试；fail-closed 要停 sing-box 或检查 pf 锚点。完成后运行 `scripts/verify-vm-egress.sh`。
+
 **交接提示词（可直接复制给另一个 agent）**
 
 ```
@@ -46,6 +48,8 @@
 
 先做只读探测并汇报；涉及 sudo、创建/删除 VM、修改 pf.conf、安装 LaunchDaemon 或软件前，先说明并征得用户确认。UTM GUI、Setup Assistant、Claude 登录等步骤暂停让用户操作。每阶段按手册的验收门检查，失败则停止并按故障排查报告，不要跳过。不要使用 Docker；不要启用 v2rayN AllowLAN；不要在 UTM 运行时执行 pfctl -f；不要修改第三方 VPN/EDR 锚点；不要把密码/token 写进文件或聊天记录。
 ```
+
+> 2026-12-04 TUN 模式请使用 [复现清单与Agent交接.md](复现清单与Agent交接.md) 第 10 节的交接提示词；它包含验收和 fail-closed 约束。
 
 ---
 
@@ -900,16 +904,19 @@ ipconfig getifaddr en0
 | Claude Code | 通过 DeepSeek Anthropic 兼容端点运行（`deepseek-flash[1m]`）；API key 只放在 VM 的 `~/.claude/settings.json`（600），不随仓库发布 |
 | Chrome | 从宿主复制 app 本体到 VM，不带个人配置；书签需单独导出/导入 |
 | VM 代理 | 系统 HTTP/HTTPS/SOCKS 代理全部关闭；`.zprofile` / `.zshrc` 代理变量移除 |
-| VM 网络 | sing-box TUN 全流量 + DoH DNS；国内/国外 IP 检测都显示台湾代理出口；直连仍被 pf 拦截 |
+| VM 网络 | sing-box TUN 全流量 + DoH DNS；国内/国外 IP 检测都显示台湾代理出口；fail-closed：停 sing-box 后直连被 pf 拦截 |
 | 宿主 | v2rayN 分流规则未改；新增专用全局 xray（`127.0.0.1:10909`），relay 上游从 `10808` 切到 `10909` |
 
 关键发现：原来的「宿主分流代理」会让 VM 访问国内站点时暴露宿主真实大陆 IP，DNS 也会走大陆解析器；只检查 Cloudflare 会误以为出口一直是台湾。切换到全局出口 + DoH 后，`myip.ipip.net`、Cloudflare、`api.ip.sb` 都显示台湾，VM 内 `scutil --proxy` 和环境变量也不再暴露代理。
+
+> 复现前先读 [复现清单与Agent交接.md](复现清单与Agent交接.md)，并运行 `scripts/verify-vm-egress.sh`。TUN 模式下 `curl --noproxy '*'` 不能被当作直连测试；fail-closed 要停 sing-box 再测，或检查宿主 pf 锚点。
 
 注意：
 
 - 宿主专用 xray 本次是用户级 LaunchAgent；宿主注销/重启后要登录才启动。需要开机即用，按实操记录 7.4 迁移为系统 LaunchDaemon。
 - 专用 xray 的节点配置是当前 v2rayN 节点的快照；换节点需重新生成。
 - VM 内的 Claude 看不到代理设置，但仍能看到 `sing-box`、`utun4`、`VM0001CH/A` 等本地/虚拟机线索；网站看不到 `hw.model`，但 VM 指纹仍可能被识别。
+- 一键验收/回滚：`scripts/verify-vm-egress.sh`、`scripts/rollback-vm-egress.sh`、`scripts/rollback-host-relay.sh`；用法见复现清单。
 - 本方案不保证规避目标网站的风控；请遵守 Anthropic/DeepSeek 和各代理服务商的服务条款。
 
 ---

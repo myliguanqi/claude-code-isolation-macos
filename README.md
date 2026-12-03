@@ -22,6 +22,10 @@ Mac 宿主机（UTM + 代理 + pf）
 |---|---|
 | `Claude-Code-隔离环境-操作手册-macOS虚拟机版.md` | 主手册：架构、UTM 创建、客户机初始化、代理、pf 隔离、Claude Code、验收、排障、限制 |
 | `实操记录-2026-12-04-独立出口与TUN.md` | 2026-12-04 增量实操：台湾区域、DeepSeek、Chrome、专用 xray + sing-box TUN + DoH、验收与回滚 |
+| `复现清单与Agent交接.md` | 前置条件、读文档顺序、用户操作、版本/节点检查、验收/回滚边界、agent 交接提示词 |
+| `scripts/verify-vm-egress.sh` | 宿主侧自动验收：专用 xray、relay、VM TUN/DNS/出口、可选 Claude/fail-closed |
+| `scripts/rollback-vm-egress.sh` | VM 内回滚到显式代理 |
+| `scripts/rollback-host-relay.sh` | 宿主 relay 回滚到 10808 |
 | `AGENTS.md` | 交给另一个 agent 执行时的入口协议（阶段、验收门、禁止事项） |
 | `pf-claude-vm.draft.conf` | pf 锚点规则草稿（`bridge100` / `192.168.64.0/24` 是示例实测值） |
 | `claude-vm-proxy-relay.py` | 宿主侧 TCP 中转：只绑定虚拟机网桥地址，转发到 `127.0.0.1:10808` |
@@ -34,6 +38,7 @@ Mac 宿主机（UTM + 代理 + pf）
 1. 让 agent 先读 `AGENTS.md`，再读主手册的 **0.1 节**。
 2. 或直接复制主手册 0.1 节的“交接提示词”发给它。
 3. 明确告诉它哪些步骤需要你本人操作：UTM 新建虚拟机、Setup Assistant、macOS 安装、Claude Code 浏览器登录。
+4. 如果使用 2026-12-04 的 TUN 模式，再读 `复现清单与Agent交接.md` 和实操记录；完成后运行 `scripts/verify-vm-egress.sh`。
 
 ## 已验证环境
 
@@ -52,6 +57,8 @@ Mac 宿主机（UTM + 代理 + pf）
 - Chrome：从宿主复制 app 本体到 VM，不带个人配置。
 - 网络：VM 不再使用系统 HTTP 代理；sing-box TUN 全流量 + DoH，宿主专用全局 xray，国内/国外 IP 检测都显示台湾；直连仍 fail-closed。
 - 完整步骤、坑和回滚：[实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md)。
+- 复现前先读 [复现清单与Agent交接.md](复现清单与Agent交接.md)；验收用 `scripts/verify-vm-egress.sh`，回滚用 `scripts/rollback-vm-egress.sh` / `scripts/rollback-host-relay.sh`。
+- fail-closed 的正确测试：停 sing-box 后直连超时；TUN 运行时 `curl --noproxy` 会被 TUN 接管，不能当直连测试。
 - 注意：宿主专用 xray 本次仍是用户级 LaunchAgent；要开机即用需迁移为 LaunchDaemon（见记录 7.4）。
 
 ## 安全与合规
