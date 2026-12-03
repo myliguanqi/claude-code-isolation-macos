@@ -21,6 +21,7 @@ Mac 宿主机（UTM + 代理 + pf）
 | 文件 | 说明 |
 |---|---|
 | `Claude-Code-隔离环境-操作手册-macOS虚拟机版.md` | 主手册：架构、UTM 创建、客户机初始化、代理、pf 隔离、Claude Code、验收、排障、限制 |
+| `实操记录-2026-12-04-独立出口与TUN.md` | 2026-12-04 增量实操：台湾区域、DeepSeek、Chrome、专用 xray + sing-box TUN + DoH、验收与回滚 |
 | `AGENTS.md` | 交给另一个 agent 执行时的入口协议（阶段、验收门、禁止事项） |
 | `pf-claude-vm.draft.conf` | pf 锚点规则草稿（`bridge100` / `192.168.64.0/24` 是示例实测值） |
 | `claude-vm-proxy-relay.py` | 宿主侧 TCP 中转：只绑定虚拟机网桥地址，转发到 `127.0.0.1:10808` |
@@ -43,6 +44,15 @@ Mac 宿主机（UTM + 代理 + pf）
 - Claude Code：2.1.330（native，darwin-arm64）
 - 网络：`bridge100`，`192.168.64.0/24`，宿主网关 `192.168.64.1`，客户机 `192.168.64.2`
 - 验收：客户机直连超时、走代理 HTTP 404、DNS/SSH/ping 正常、重启后规则仍生效、无旧 VPN 锚点
+
+## 2026-12-04 更新
+
+- VM 区域/时区：`zh_TW` / `Asia/Taipei`，关闭自动时区；移除「简体拼音」输入源。
+- Claude Code：通过 DeepSeek 的 Anthropic 兼容端点运行；API key 只存在 VM 的 `~/.claude/settings.json`（权限 600），不随仓库发布。
+- Chrome：从宿主复制 app 本体到 VM，不带个人配置。
+- 网络：VM 不再使用系统 HTTP 代理；sing-box TUN 全流量 + DoH，宿主专用全局 xray，国内/国外 IP 检测都显示台湾；直连仍 fail-closed。
+- 完整步骤、坑和回滚：[实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md)。
+- 注意：宿主专用 xray 本次仍是用户级 LaunchAgent；要开机即用需迁移为 LaunchDaemon（见记录 7.4）。
 
 ## 安全与合规
 

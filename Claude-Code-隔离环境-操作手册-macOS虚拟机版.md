@@ -4,6 +4,8 @@
 > 目标：Mac 宿主机 → UTM macOS 虚拟机 → 原生 Claude Code；虚拟机只能通过宿主代理上网，代理不可用时 fail-closed。
 > 本手册基于 2026-11-17 至 2026-11-21 在本机的实际搭建与验收，所有参数均为实测值；未验证的内容会明确标注「未验证」。
 > **不使用 Docker**。macOS 客户机不支持嵌套虚拟化，Docker Desktop 在客户机里起不来，这不是配置问题。
+>
+> **2026-12-04 更新**：虚拟机已切换为 TUN 全流量 + DoH 的独立出口模式；第 3.4 节的 DNS、第 4 节的显式代理和第 8 节的部分说明仅作为回退方案。详见 [实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md) 和第 13 节。
 
 ---
 
@@ -884,6 +886,31 @@ ipconfig getifaddr en0
 10. **虚拟机密码较弱**：搭建时使用了简单密码，建议在客户机「系統設定 → 使用者與群組」里改强；本手册不记录密码。
 11. **中转以 root 运行**：代码很短（纯 TCP 转发），但仍建议你自行审阅 `/usr/local/sbin/claude-vm-proxy-relay.py`；它只监听 `192.168.64.1:10808`，不暴露到热点/LAN。
 12. **未验证项**：UTM 向导的具体字段标签、VirtioFS 挂载、Orca SSH target、`claude setup-token` 流程、macOS 12/13/15 客户机行为。
+
+---
+
+## 13. 2026-12-04 实操更新：台湾区域、DeepSeek 与 TUN 独立出口
+
+本次会话在原有隔离环境上做了增量变更，完整命令、配置、验收和回滚见 [实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md)。
+
+| 项 | 变更后 |
+|---|---|
+| 区域 / 时区 | `zh_TW` / `Asia/Taipei`；关闭「自动设置时区」；系统级 `.GlobalPreferences` 也写入台湾繁体 |
+| 中文 / 输入法 | 使用 PingFang TC / Songti TC；移除「简体拼音」输入源；系统简体字体受 SIP 保护，不删除 |
+| Claude Code | 通过 DeepSeek Anthropic 兼容端点运行（`deepseek-flash[1m]`）；API key 只放在 VM 的 `~/.claude/settings.json`（600），不随仓库发布 |
+| Chrome | 从宿主复制 app 本体到 VM，不带个人配置；书签需单独导出/导入 |
+| VM 代理 | 系统 HTTP/HTTPS/SOCKS 代理全部关闭；`.zprofile` / `.zshrc` 代理变量移除 |
+| VM 网络 | sing-box TUN 全流量 + DoH DNS；国内/国外 IP 检测都显示台湾代理出口；直连仍被 pf 拦截 |
+| 宿主 | v2rayN 分流规则未改；新增专用全局 xray（`127.0.0.1:10909`），relay 上游从 `10808` 切到 `10909` |
+
+关键发现：原来的「宿主分流代理」会让 VM 访问国内站点时暴露宿主真实大陆 IP，DNS 也会走大陆解析器；只检查 Cloudflare 会误以为出口一直是台湾。切换到全局出口 + DoH 后，`myip.ipip.net`、Cloudflare、`api.ip.sb` 都显示台湾，VM 内 `scutil --proxy` 和环境变量也不再暴露代理。
+
+注意：
+
+- 宿主专用 xray 本次是用户级 LaunchAgent；宿主注销/重启后要登录才启动。需要开机即用，按实操记录 7.4 迁移为系统 LaunchDaemon。
+- 专用 xray 的节点配置是当前 v2rayN 节点的快照；换节点需重新生成。
+- VM 内的 Claude 看不到代理设置，但仍能看到 `sing-box`、`utun4`、`VM0001CH/A` 等本地/虚拟机线索；网站看不到 `hw.model`，但 VM 指纹仍可能被识别。
+- 本方案不保证规避目标网站的风控；请遵守 Anthropic/DeepSeek 和各代理服务商的服务条款。
 
 ---
 

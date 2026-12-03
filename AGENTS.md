@@ -14,6 +14,8 @@
 4. 宿主重启后规则仍生效。
 5. `claude --version` / `claude doctor` 正常。
 
+> **2026-12-04 增量模式**：见 `实操记录-2026-12-04-独立出口与TUN.md`。该模式不给客户机设置 HTTP/HTTPS 代理，而是用 sing-box TUN + DoH；与第 4/5 阶段的显式代理模式二选一。第 5 阶段的 pf 锚点仍是 fail-closed 基础。
+
 ## 硬性规则
 
 - **不要使用 Docker**。macOS 客户机不支持嵌套虚拟化，Docker Desktop 起不来。
