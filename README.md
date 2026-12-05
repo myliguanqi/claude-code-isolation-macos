@@ -24,6 +24,7 @@ Mac 宿主机（UTM + 代理 + pf）
 | `实操记录-2026-12-04-独立出口与TUN.md` | 2026-12-04 增量实操：台湾区域、DeepSeek、Chrome、专用 xray + sing-box TUN + DoH、验收与回滚 |
 | `复现清单与Agent交接.md` | 前置条件、读文档顺序、用户操作、版本/节点检查、验收/回滚边界、agent 交接提示词 |
 | `scripts/verify-vm-egress.sh` | 宿主侧自动验收：专用 xray、relay、VM TUN/DNS/出口、可选 Claude/fail-closed |
+| `scripts/sync-vm-node.sh` | 换 v2rayN 节点后同步 10909：校验 TW/DoH、重启、检查 VM 出口 |
 | `scripts/rollback-vm-egress.sh` | VM 内回滚到显式代理 |
 | `scripts/rollback-host-relay.sh` | 宿主 relay 回滚到 10808 |
 | `AGENTS.md` | 交给另一个 agent 执行时的入口协议（阶段、验收门、禁止事项） |
@@ -57,7 +58,8 @@ Mac 宿主机（UTM + 代理 + pf）
 - Chrome：从宿主复制 app 本体到 VM，不带个人配置。
 - 网络：VM 不再使用系统 HTTP 代理；sing-box TUN 全流量 + DoH，宿主专用全局 xray，国内/国外 IP 检测都显示台湾；直连仍 fail-closed。
 - 完整步骤、坑和回滚：[实操记录-2026-12-04-独立出口与TUN.md](实操记录-2026-12-04-独立出口与TUN.md)。
-- 复现前先读 [复现清单与Agent交接.md](复现清单与Agent交接.md)；验收用 `scripts/verify-vm-egress.sh`，回滚用 `scripts/rollback-vm-egress.sh` / `scripts/rollback-host-relay.sh`。
+- 复现前先读 [复现清单与Agent交接.md](复现清单与Agent交接.md)；验收用 `scripts/verify-vm-egress.sh`，换节点后用 `scripts/sync-vm-node.sh`，回滚用 `scripts/rollback-vm-egress.sh` / `scripts/rollback-host-relay.sh`。
+- DoH 使用 `https://1.1.1.1/dns-query`：部分节点会阻断 `cloudflare-dns.com` 域名，改用 IP 形式可绕开。
 - fail-closed 的正确测试：停 sing-box 后直连超时；TUN 运行时 `curl --noproxy` 会被 TUN 接管，不能当直连测试。
 - 注意：宿主专用 xray 本次仍是用户级 LaunchAgent；要开机即用需迁移为 LaunchDaemon（见记录 7.4）。
 

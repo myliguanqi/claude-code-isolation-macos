@@ -121,9 +121,16 @@ curl -x http://127.0.0.1:10808 -sS --max-time 20 \
 # 2) 注意：此时用 10808 查 myip.ipip.net 仍可能显示大陆 IP，
 #    因为 v2rayN 的 geoip:cn/geosite:cn 是 direct；这不代表节点不是台湾。
 #    生成专用全局 xray（10909）后，再用 10909 查 ipip.net 确认全局出口。
+
+# 3) 确认新节点能做 DoH（VM 的 DNS 走 1.1.1.1）
+curl -x http://127.0.0.1:10808 -sS -o /dev/null -w 'HTTP %{http_code}\n' \
+  --max-time 20 https://1.1.1.1/dns-query
+# HTTP 400 是正常（GET 没有 DNS 查询）；000/timeout 表示节点阻断 DoH，换节点。
 ```
 
 如果 `10909` 下 `myip.ipip.net` 仍显示大陆，说明节点/服务端对大陆流量有单独路由；换节点或换服务端策略，否则 VM 无法做到全流量台湾。
+
+切换节点后，在宿主运行 `scripts/sync-vm-node.sh`；不要指望 10909 自动跟随。
 
 ---
 
@@ -147,6 +154,7 @@ curl -x http://127.0.0.1:10808 -sS --max-time 20 \
 
 - [ ] 1. 基础手册第 1–5 阶段完成；SSH、relay、pf 正常。
 - [ ] 2. 确认 v2rayN 当前节点 `loc=TW`。
+- [ ] 2b. 换节点后运行 `scripts/sync-vm-node.sh`，确认 10909 和 VM 都切到新出口。
 - [ ] 3. 区域/时区：`zh_TW`、`Asia/Taipei`、关闭自动时区。
 - [ ] 4. 输入法：移除「简体拼音」；字体保持 PingFang TC/Songti TC。
 - [ ] 5. Claude Code：安装并写入 DeepSeek `settings.json`（key 由用户提供，600）。
@@ -287,6 +295,7 @@ sudo bash scripts/rollback-host-relay.sh
 | TLS 握手不稳 | TUN MTU 9000 | 改 1500 |
 | 宿主重启后 VM 没网 | 专用 xray 是用户级 LaunchAgent | 登录宿主，或迁移 LaunchDaemon |
 | verify 脚本 fail-closed 失败 | 在 TUN 运行时用 `--noproxy` 测直连 | 停 sing-box 再测 |
+| sync 后 VM 没网 / DNS 超时 | 节点阻断 DoH 域名，或 10909 重启打断 TUN 连接 | DoH 用 `1.1.1.1`；重跑 sync；必要时 `sudo launchctl kickstart -k system/local.sing-box` |
 
 ---
 
@@ -295,6 +304,7 @@ sudo bash scripts/rollback-host-relay.sh
 - `Claude-Code-隔离环境-操作手册-macOS虚拟机版.md`
 - `实操记录-2026-12-04-独立出口与TUN.md`
 - `scripts/verify-vm-egress.sh`
+- `scripts/sync-vm-node.sh`
 - `scripts/rollback-vm-egress.sh`
 - `scripts/rollback-host-relay.sh`
 - `AGENTS.md`
