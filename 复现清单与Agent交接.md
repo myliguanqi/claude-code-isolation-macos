@@ -233,6 +233,8 @@ lsof -nP -iTCP:10808 -sTCP:LISTEN
 # 如果 10909 不在，说明需要登录一次，或按 7.4 迁移系统 LaunchDaemon
 ```
 
+> **主机重启后的行为**：relay 自动起；10909 需登录；登录后使用上次 sync 的节点，不自动跟随 v2rayN；VM 的 sing-box/TUN/DoH 持久；VM 私网 IP 是 DHCP，可能变化。
+
 ---
 
 ## 9. 回滚

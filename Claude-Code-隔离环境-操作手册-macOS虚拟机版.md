@@ -915,6 +915,7 @@ ipconfig getifaddr en0
 
 - 宿主专用 xray 本次是用户级 LaunchAgent；宿主注销/重启后要登录才启动。需要开机即用，按实操记录 7.4 迁移为系统 LaunchDaemon。
 - 专用 xray 的节点配置是当前 v2rayN 节点的快照；换节点需重新生成。
+- 宿主重启后：relay 自动起；10909 需登录；节点用上次同步快照；VM 私网 IP 可能因 DHCP 变化。
 - VM 内的 Claude 看不到代理设置，但仍能看到 `sing-box`、`utun4`、`VM0001CH/A` 等本地/虚拟机线索；网站看不到 `hw.model`，但 VM 指纹仍可能被识别。
 - 一键验收/回滚/节点同步：`scripts/verify-vm-egress.sh`、`scripts/sync-vm-node.sh`、`scripts/rollback-vm-egress.sh`、`scripts/rollback-host-relay.sh`；用法见复现清单。
 - DoH 使用 `https://1.1.1.1/dns-query`；部分节点会阻断 `cloudflare-dns.com` 域名。

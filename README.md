@@ -62,6 +62,7 @@ Mac 宿主机（UTM + 代理 + pf）
 - DoH 使用 `https://1.1.1.1/dns-query`：部分节点会阻断 `cloudflare-dns.com` 域名，改用 IP 形式可绕开。
 - fail-closed 的正确测试：停 sing-box 后直连超时；TUN 运行时 `curl --noproxy` 会被 TUN 接管，不能当直连测试。
 - 注意：宿主专用 xray 本次仍是用户级 LaunchAgent；要开机即用需迁移为 LaunchDaemon（见记录 7.4）。
+- 宿主重启后：relay 自动起；10909 需登录；节点用上次同步值；VM 私网 IP 可能因 DHCP 变化。
 
 ## 安全与合规
 
